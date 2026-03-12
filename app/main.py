@@ -11,7 +11,7 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 tools = [{
     "type": "function",
     "function": {
-        "name": "read",
+        "name": "Read",
         "description": "Read and return the contents of a file",
         "parameters": {
             "file_path": {
