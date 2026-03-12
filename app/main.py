@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 import sys
 
@@ -22,6 +23,26 @@ tools = [{
     }
 }]
 
+choices = [
+    {
+    "index": 0,
+    "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+            {
+                "id": "call_abc123",
+                "type": "function",
+                "function": {
+                    "name": "read",
+                    "arguments": "{\"file_path\": \"/path/to/file.txt\"}"
+                }
+            }
+        ]
+    },
+    "finish_reason": "tool_calls"
+}]
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
@@ -36,6 +57,7 @@ def main():
         model="anthropic/claude-haiku-4.5",
         messages=[{"role": "user", "content": args.p}],
         tools=tools,
+        choices=choices
     )
 
     if not chat.choices or len(chat.choices) == 0:
@@ -45,8 +67,15 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     # TODO: Uncomment the following line to pass the first stage
-    print(chat.choices[0].message.content)
+    if chat.choices[0].message.content:
+        print(chat.choices[0].message.content)
 
+    for tool_calls in chat.choices[0].message.tool_calls:
+        args = json.loads(tool_calls.function.arguments)
+        if tool_calls.function.name == "read":
+            with open(args["file_path"], "r") as f:
+                print(f.read())
+    
 
 if __name__ == "__main__":
     main()
