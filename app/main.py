@@ -7,6 +7,20 @@ from openai import OpenAI
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
 
+tools = [{
+    "type": "function",
+    "function": {
+        "name": "read",
+        "description": "Read and return the contents of a file",
+        "parameters": {
+            "file_path": {
+                "type": "string",
+                "description": "The path to the file to read"
+            }
+        },
+        "required": ["file_path"]
+    }
+}]
 
 def main():
     p = argparse.ArgumentParser()
@@ -21,6 +35,7 @@ def main():
     chat = client.chat.completions.create(
         model="anthropic/claude-haiku-4.5",
         messages=[{"role": "user", "content": args.p}],
+        tools=tools,
     )
 
     if not chat.choices or len(chat.choices) == 0:
