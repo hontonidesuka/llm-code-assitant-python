@@ -2,51 +2,39 @@ import argparse
 import json
 import os
 import sys
+from typing import *
 
 from openai import OpenAI
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
 
-tools = [{
-    "type": "function",
-    "function": {
-        "name": "Read",
-        "description": "Read and return the contents of a file",
-        "parameters": {
-            "file_path": {
-                "type": "string",
-                "description": "The path to the file to read"
-            }
-        },
-        "required": ["file_path"]
-    }
-}]
-
-# choices = [
-#     {
-#     "index": 0,
-#     "message": {
-#         "role": "assistant",
-#         "content": null,
-#         "tool_calls": [
-#             {
-#                 "id": "call_abc123",
-#                 "type": "function",
-#                 "function": {
-#                     "name": "read",
-#                     "arguments": "{\"file_path\": \"/path/to/file.txt\"}"
-#                 }
-#             }
-#         ]
-#     },
-#     "finish_reason": "tool_calls"
-# }]
-
+def call_tool(function_name: str, **kwargs: Any):
+    if function_name == "Read":
+        with open(kwargs["file_path"]) as f:
+            return f.read()
+    else:
+        raise ValueError(f"Invalid tool: {function_name}")
+        
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
     args = p.parse_args()
+
+    tools = [{
+        "type": "function",
+        "function": {
+            "name": "Read",
+            "description": "Read and return the contents of a file",
+            "parameters": {
+                "file_path": {
+                    "type": "string",
+                    "description": "The path to the file to read"
+                }
+            },
+            "required": ["file_path"]
+        }
+    }]
 
     if not API_KEY:
         raise RuntimeError("OPENROUTER_API_KEY is not set")
@@ -57,7 +45,6 @@ def main():
         model="anthropic/claude-haiku-4.5",
         messages=[{"role": "user", "content": args.p}],
         tools=tools,
-        # choices=choices
     )
 
     if not chat.choices or len(chat.choices) == 0:
@@ -67,14 +54,13 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     # TODO: Uncomment the following line to pass the first stage
-    if chat.choices[0].message.content:
+    if chat.choices[0].message.tool_calls:
+        tool_call = chat.choices[0].message.tool_calls[0]
+        function_name = tool_call.function.name
+        arguments = json.loads(tool_call.function.arguments)
+        call_tool(function_name, **arguments)
+    else:
         print(chat.choices[0].message.content)
-
-    for tc in chat.choices[0].message.tool_calls:
-        tool_args = json.loads(tc.function.arguments)
-        if tc.function.name == "Read":
-            with open(tool_args["file_path"]) as f:
-                print(f.read())
     
 
 if __name__ == "__main__":
