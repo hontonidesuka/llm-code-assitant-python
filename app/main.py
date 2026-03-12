@@ -12,7 +12,7 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 def call_tool(function_name: str, **kwargs: Any):
     if function_name == "Read":
         with open(kwargs["file_path"]) as f:
-            return f.read()
+            print(f.read())
     else:
         raise ValueError(f"Invalid tool: {function_name}")
         
