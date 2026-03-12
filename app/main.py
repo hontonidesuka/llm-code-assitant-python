@@ -23,25 +23,25 @@ tools = [{
     }
 }]
 
-# choices = [
-#     {
-#     "index": 0,
-#     "message": {
-#         "role": "assistant",
-#         "content": null,
-#         "tool_calls": [
-#             {
-#                 "id": "call_abc123",
-#                 "type": "function",
-#                 "function": {
-#                     "name": "read",
-#                     "arguments": "{\"file_path\": \"/path/to/file.txt\"}"
-#                 }
-#             }
-#         ]
-#     },
-#     "finish_reason": "tool_calls"
-# }]
+choices = [
+    {
+    "index": 0,
+    "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+            {
+                "id": "call_abc123",
+                "type": "function",
+                "function": {
+                    "name": "read",
+                    "arguments": "{\"file_path\": \"/path/to/file.txt\"}"
+                }
+            }
+        ]
+    },
+    "finish_reason": "tool_calls"
+}]
 
 def main():
     p = argparse.ArgumentParser()
@@ -57,7 +57,7 @@ def main():
         model="anthropic/claude-haiku-4.5",
         messages=[{"role": "user", "content": args.p}],
         tools=tools,
-        # choices=choices
+        choices=choices
     )
 
     if not chat.choices or len(chat.choices) == 0:
