@@ -32,12 +32,15 @@ def main():
             "name": "Read",
             "description": "Read and return the contents of a file",
             "parameters": {
-                "file_path": {
-                    "type": "string",
-                    "description": "The path to the file to read"
-                }
-            },
-            "required": ["file_path"]
+                "type": "object",
+                "properties": {
+                    "file_path": {
+                        "type": "string",
+                        "description": "The path to the file to read"
+                    }
+                },
+                "required": ["file_path"]
+            }
         }
     }]
 
