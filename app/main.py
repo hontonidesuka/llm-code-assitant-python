@@ -72,7 +72,7 @@ def main():
 
     for tool_calls in chat.choices[0].message.tool_calls:
         args = json.loads(tool_calls.function.arguments)
-        if tool_calls.function.name == "read":
+        if tool_calls.function.name == "Read":
             with open(args["file_path"]) as f:
                 print(f.read())
     
