@@ -13,6 +13,10 @@ def call_tool(function_name: str, **kwargs: Any):
     if function_name == "Read":
         with open(kwargs["file_path"]) as f:
             return (f.read())
+    elif function_name == "Write":
+        with open(kwargs["file_path"], "w") as f:
+            f.write(kwargs["content"])
+        return "OK"
     else:
         raise ValueError(f"Invalid tool: {function_name}")
         
@@ -26,7 +30,7 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    tools = [{
+    read_tool = {
         "type": "function",
         "function": {
             "name": "Read",
@@ -42,7 +46,34 @@ def main():
                 "required": ["file_path"]
             }
         }
-    }]
+    }
+
+    write_tool = {
+        "type": "function",
+        "function": {
+            "name": "Write",
+            "description": "Write content to a file",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "file_path": {
+                        "type": "string",
+                        "description": "The path to the file to write to"
+                    },
+                    "content": {
+                        "type": "string",
+                        "description": "The content to write to the file"
+                    }
+                },
+                "required": ["file_path", "content"]
+            }
+        }
+    }
+
+    tools = [
+        read_tool,
+        write_tool
+    ]
 
     messages=[{"role": "user", "content": args.p}]
     
