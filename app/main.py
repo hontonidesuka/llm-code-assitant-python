@@ -44,26 +44,30 @@ def main():
         }
     }]
 
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tools=tools,
-    )
+    while True:
 
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=[{"role": "user", "content": args.p}],
+            tools=tools,
+        )
+        
 
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
-    print("Logs from your program will appear here!", file=sys.stderr)
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
 
-    # TODO: Uncomment the following line to pass the first stage
-    if chat.choices[0].message.tool_calls:
-        tool_call = chat.choices[0].message.tool_calls[0]
-        function_name = tool_call.function.name
-        arguments = json.loads(tool_call.function.arguments)
-        call_tool(function_name, **arguments)
-    else:
-        print(chat.choices[0].message.content)
+        # You can use print statements as follows for debugging, they'll be visible when running tests.
+        print("Logs from your program will appear here!", file=sys.stderr)
+
+        # TODO: Uncomment the following line to pass the first stage
+        if chat.choices[0].message.tool_calls:
+            tool_call = chat.choices[0].message.tool_calls[0]
+            function_name = tool_call.function.name
+            arguments = json.loads(tool_call.function.arguments)
+            call_tool(function_name, **arguments)
+        else:
+            chat.messages.append({"role": "assistant", "content": chat.choices[0].message.content})
+            print(chat.choices[0].message.content)
     
 
 if __name__ == "__main__":
