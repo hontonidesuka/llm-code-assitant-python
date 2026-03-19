@@ -12,7 +12,7 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 def call_tool(function_name: str, **kwargs: Any):
     if function_name == "Read":
         with open(kwargs["file_path"]) as f:
-            print(f.read())
+            return (f.read())
     else:
         raise ValueError(f"Invalid tool: {function_name}")
         
@@ -44,45 +44,43 @@ def main():
         }
     }]
 
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tools=tools,
-    )
+    messages=[{"role": "user", "content": args.p}]
     
     while True:
+
+        chat = client.chat.completions.create(
+        model="anthropic/claude-haiku-4.5",
+        messages=messages,
+        tools=tools,
+    )
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
 
         response = chat.choices[0].message
         response_dict = {
             "role": response.role,
             "content": response.content,
-            "tool_calls": [
-                {
-                    "id": tool_call.id,
-                    "type": tool_call.type,
-                    "function": {
-                        "name": tool_call.function.name,
-                        "arguments": tool_call.function.arguments
-                    }
-                } for tool_call in response.tool_calls 
-            ] if response.tool_calls else []
         }
 
-        if not chat.choices or len(chat.choices) == 0:
-            raise RuntimeError("no choices in response")
+        chat.messages.append(response_dict)
+        
 
         # You can use print statements as follows for debugging, they'll be visible when running tests.
         print("Logs from your program will appear here!", file=sys.stderr)
 
         # TODO: Uncomment the following line to pass the first stage
-        if chat.choices[0].message.tool_calls:
-            tool_call = chat.choices[0].message.tool_calls[0]
-            function_name = tool_call.function.name
-            arguments = json.loads(tool_call.function.arguments)
-            call_tool(function_name, **arguments)
+        if response.tool_calls:
+            for tool_call in response.tool_calls:
+                function_name = tool_call.function.name
+                arguments = json.loads(tool_call.function.arguments)
+                result = call_tool(function_name, **arguments)
+                chat.messages.append({
+                    "role": "tool",
+                    "content": result,
+                })
         else:
-            chat.messages.append(response_dict)
-            print(chat.choices[0].message.content)
+            print(response.content)
+            break
         
 
 if __name__ == "__main__":
