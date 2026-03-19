@@ -44,14 +44,29 @@ def main():
         }
     }]
 
+    chat = client.chat.completions.create(
+        model="anthropic/claude-haiku-4.5",
+        messages=[{"role": "user", "content": args.p}],
+        tools=tools,
+    )
+    
     while True:
 
-        chat = client.chat.completions.create(
-            model="anthropic/claude-haiku-4.5",
-            messages=[{"role": "user", "content": args.p}],
-            tools=tools,
-        )
-        
+        response = chat.choices[0].message
+        response_dict = {
+            "role": response.role,
+            "content": response.content,
+            "tool_calls": [
+                {
+                    "id": tool_call.id,
+                    "type": tool_call.type,
+                    "function": {
+                        "name": tool_call.function.name,
+                        "arguments": tool_call.function.arguments
+                    }
+                } for tool_call in response.tool_calls 
+            ] if response.tool_calls else []
+        }
 
         if not chat.choices or len(chat.choices) == 0:
             raise RuntimeError("no choices in response")
@@ -66,9 +81,9 @@ def main():
             arguments = json.loads(tool_call.function.arguments)
             call_tool(function_name, **arguments)
         else:
-            chat.messages.append({"role": "assistant", "content": chat.choices[0].message.content})
+            chat.messages.append(response_dict)
             print(chat.choices[0].message.content)
-    
+        
 
 if __name__ == "__main__":
     main()
