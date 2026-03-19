@@ -62,7 +62,7 @@ def main():
             "content": response.content,
         }
 
-        chat.messages.append(response_dict)
+        messages.append(response_dict)
         
 
         # You can use print statements as follows for debugging, they'll be visible when running tests.
@@ -74,7 +74,7 @@ def main():
                 function_name = tool_call.function.name
                 arguments = json.loads(tool_call.function.arguments)
                 result = call_tool(function_name, **arguments)
-                chat.messages.append({
+                messages.append({
                     "role": "tool",
                     "content": result,
                 })
