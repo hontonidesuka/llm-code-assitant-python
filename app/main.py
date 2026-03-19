@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 import sys
+import subprocess
 from typing import *
 
 from openai import OpenAI
@@ -17,6 +18,12 @@ def call_tool(function_name: str, **kwargs: Any):
         with open(kwargs["file_path"], "w") as f:
             f.write(kwargs["content"])
         return "OK"
+    elif function_name == "Bash":
+        result = subprocess.run(kwargs["command"], shell=True, capture_output=True, text=True)
+        if result.stderr:
+            return f"Error: {result.stderr}"
+        else:
+            return result.stdout
     else:
         raise ValueError(f"Invalid tool: {function_name}")
         
@@ -70,9 +77,28 @@ def main():
         }
     }
 
+    bash_tool = {
+        "type": "function",
+        "function": {
+            "name": "Bash",
+            "description": "Execute a shell command",
+            "parameters": {
+            "type": "object",
+            "required": ["command"],
+            "properties": {
+                "command": {
+                "type": "string",
+                "description": "The command to execute"
+                }
+            }
+            }
+        }
+    }
+
     tools = [
         read_tool,
-        write_tool
+        write_tool,
+        bash_tool
     ]
 
     messages=[{"role": "user", "content": args.p}]
