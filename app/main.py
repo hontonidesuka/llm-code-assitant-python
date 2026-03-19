@@ -60,6 +60,15 @@ def main():
         response_dict = {
             "role": response.role,
             "content": response.content,
+            "tool_calls": [{
+                "id": tool_call.id,
+                "type": tool_call.type,
+                "function": {
+                    "name": tool_call.function.name,
+                    "arguments": tool_call.function.arguments
+                }
+            } for tool_call in response.tool_calls] if response.tool_calls else []
+
         }
 
         messages.append(response_dict)
@@ -76,6 +85,7 @@ def main():
                 result = call_tool(function_name, **arguments)
                 messages.append({
                     "role": "tool",
+                    "tool_call_id": tool_call.id,
                     "content": result,
                 })
         else:
